@@ -1,0 +1,182 @@
+# ⚡ QUICK RUN CARD - COPY & PASTE READY
+
+## 🎯 **TO RUN THE PROJECT**
+
+### **STEP 1: Open Terminal**
+```powershell
+# Press Ctrl+` in VS Code or click Terminal → New Terminal
+```
+
+### **STEP 2: Navigate to Project**
+```powershell
+cd "c:\Users\Dharnish\Documents\PCL\Waste-or-Garbage-Classification-Using-Deep-Learning"
+```
+
+### **STEP 3: Activate Virtual Environment**
+```powershell
+venv\Scripts\activate
+```
+
+**You should see:** `(venv)` at start of terminal line
+
+### **STEP 4: Generate Dataset (First Time Only)**
+```powershell
+python generate_dataset.py
+```
+
+⏱️ Takes ~1-2 minutes
+
+### **STEP 5: Create Models**
+
+**Option A: Quick Demo (Use This)**
+```powershell
+python create_demo_models.py
+```
+⏱️ Takes ~10 seconds
+
+**Option B: Real Training (Takes 30+ min)**
+```powershell
+python resnet_model.py
+python vgg_model.py
+```
+
+### **STEP 6: Run Flask App**
+```powershell
+python app.py
+```
+
+**Output should show:**
+```
+📍 Open browser: http://127.0.0.1:5000/
+* Running on http://127.0.0.1:5000
+```
+
+### **STEP 7: Open in Browser**
+```
+http://127.0.0.1:5000/
+```
+
+---
+
+## 🎮 **IN THE WEB APP**
+
+1. **Click upload box** → Select image (JPG, PNG, etc.)
+2. **Click "🚀 Predict Class"** → Wait 2-3 seconds
+3. **View Results**:
+   - ResNet50 prediction + confidence
+   - VGG16 prediction + confidence
+   - Consensus (agreement/disagreement)
+4. **Click "🔄 Classify Another Image"** → Repeat
+
+---
+
+## 🛑 **TO STOP THE APP**
+
+In terminal:
+```powershell
+Ctrl+C
+```
+
+---
+
+## 📦 **FULL ONE-TIME SETUP** (If starting fresh)
+
+```powershell
+# 1. Create environment
+python -m venv venv
+
+# 2. Activate
+venv\Scripts\activate
+
+# 3. Install requirements
+pip install -r requirements.txt
+
+# 4. Navigate to folder
+cd "Waste-or-Garbage-Classification-Using-Deep-Learning"
+
+# 5. Generate dataset
+python generate_dataset.py
+
+# 6. Create models (choose one)
+python create_demo_models.py  # Quick or
+python resnet_model.py && python vgg_model.py  # Full training
+
+# 7. Run app
+python app.py
+
+# 8. Visit http://127.0.0.1:5000/
+```
+
+---
+
+## ✨ **KEY FILES**
+
+| File | What it does |
+|------|---|
+| `app.py` | Web server (Flask) |
+| `generate_dataset.py` | Creates 600 training images |
+| `resnet_model.py` | Trains ResNet50 model |
+| `vgg_model.py` | Trains VGG16 model |
+| `create_demo_models.py` | Makes quick demo models |
+| `templates/index.html` | Web interface design |
+| `static/style.css` | Website styling |
+
+---
+
+## 🎯 **PROJECT SPECS**
+
+**Garbage Classes:** Plastic, Paper, Metal, Glass, Organic
+
+**Models:** ResNet50 (25M params) + VGG16 (138M params)
+
+**Dataset:** 500 training images + 100 test images
+
+**Input:** Images (224×224 pixels)
+
+**Output:** Class prediction + confidence %
+
+**Consensus:** ✓ Agreement between models
+
+---
+
+## ⚡ **MINIMUM TO RUN DEMO (2-3 minutes)**
+
+```powershell
+# Already done for you! Just run:
+python app.py
+
+# Then open:
+http://127.0.0.1:5000/
+```
+
+---
+
+## 🔥 **TROUBLESHOOT**
+
+| Problem | Solution |
+|---------|----------|
+| "Module not found" | `pip install -r requirements.txt` |
+| "Model not found" | `python create_demo_models.py` |
+| Port 5000 in use | Edit app.py, change port to 5001 |
+| app.py not found | Check you're in the right folder |
+| Virtual env not working | `python -m venv venv` then activate |
+
+---
+
+## 📚 **DOCUMENTATION**
+
+- **README.md** - Full details
+- **HOW_TO_RUN.md** - Step-by-step guide
+- **QUICKSTART.md** - Quick reference
+- **NEXT_STEPS.md** - After setup
+- **This file** - Quick copy-paste
+
+---
+
+## ✅ **YOU'RE SET!**
+
+**Just copy and paste the commands above to run the project!**
+
+---
+
+*Print this and keep it handy! 🚀*

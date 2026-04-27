@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WasteAI Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header class="topbar">
+        <div class="brand">Waste<span>AI</span></div>
+        <div class="status-pill">Smart Waste Classifier</div>
+    </header>
+
+    <main class="dashboard">
+        <section class="panel upload-panel">
+            <div class="panel-header">
+                <h1>Upload Waste Image</h1>
+                <p>Drop an image, preview it, and run classification with your trained models.</p>
+            </div>
+
+            <form id="uploadForm" enctype="multipart/form-data">
+                <input type="file" id="fileInput" name="file" accept="image/*" required>
+
+                <label for="fileInput" class="dropzone" id="dropzone">
+                    <div class="dropzone-copy">
+                        <strong>Click to upload</strong> or drag &amp; drop
+                    </div>
+                    <p>Supports JPG, PNG, WEBP, GIF, BMP</p>
+                    <div class="preview-shell">
+                        <img id="previewImage" alt="Selected preview" hidden>
+                        <div id="previewPlaceholder" class="preview-placeholder">No image selected yet</div>
+                    </div>
+                </label>
+
+                <div class="sample-row">
+                    <span>Try a sample category:</span>
+                    <div class="sample-chips" id="sampleChips">
+                        <button type="button" class="sample-chip active" data-class="glass">🍾 Glass</button>
+                        <button type="button" class="sample-chip" data-class="metal">🥫 Metal</button>
+                        <button type="button" class="sample-chip" data-class="organic">🍃 Organic</button>
+                        <button type="button" class="sample-chip" data-class="paper">📄 Paper</button>
+                        <button type="button" class="sample-chip" data-class="plastic">🧴 Plastic</button>
+                    </div>
+                </div>
+
+                <div class="action-stack">
+                    <button type="submit" class="primary-btn">🔍 Classify Waste</button>
+                    <button type="button" class="secondary-btn" id="resetBtn">↺ Reset</button>
+                </div>
+            </form>
+
+            <div id="loadingSpinner" class="loading-state" hidden>
+                <div class="spinner"></div>
+                <p>Running prediction...</p>
+            </div>
+        </section>
+
+        <section class="panel results-panel">
+            <div class="panel-header">
+                <h2>Classification Result</h2>
+                <p id="resultHint">Upload an image to view the predicted class, confidence, and ranked probabilities.</p>
+            </div>
+
+            <div class="hero-result" id="heroResult">
+                <div class="hero-frame">
+                    <div class="hero-icon" id="resultIcon">♻</div>
+                    <div class="hero-class" id="resultClass">Waiting</div>
+                    <div class="hero-confidence" id="resultConfidence">Confidence: --</div>
+                    <div class="hero-bin" id="resultBin">Bin: --</div>
+                    <p class="hero-tip" id="resultTip">Predictions from Smart, ResNet50, and VGG16 will appear here.</p>
+                </div>
+            </div>
+
+            <div class="probability-section">
+                <h3>All Probabilities</h3>
+                <div id="probabilityList" class="probability-list">
+                    <div class="empty-probabilities">No prediction yet.</div>
+                </div>
+            </div>
+
+            <div class="model-strip">
+                <div class="mini-model-card">
+                    <span class="mini-label">Smart</span>
+                    <strong id="smartSummary">--</strong>
+                </div>
+                <div class="mini-model-card">
+                    <span class="mini-label">ResNet50</span>
+                    <strong id="resnetSummary">--</strong>
+                </div>
+                <div class="mini-model-card">
+                    <span class="mini-label">VGG16</span>
+                    <strong id="vggSummary">--</strong>
+                </div>
+            </div>
+
+            <div class="consensus-banner" id="consensusBanner">Ready for prediction</div>
+        </section>
+    </main>
+
+    <script>
+        const classMeta = {
+            glass: { icon: "🍾", tip: "Handle glass carefully and keep shattered pieces separate." },
+            metal: { icon: "🥫", tip: "Rinse metal containers before placing them into the bin." },
+            organic: { icon: "🍃", tip: "Organic waste works best in compost or biodegradable bins." },
+            paper: { icon: "📄", tip: "Keep paper dry and clean for better recyclability." },
+            plastic: { icon: "🧴", tip: "Flatten plastic containers when possible to save bin space." }
+        };
+
+        const fileInput = document.getElementById("fileInput");
+        const uploadForm = document.getElementById("uploadForm");
+        const dropzone = document.getElementById("dropzone");
+        const previewImage = document.getElementById("previewImage");
+        const previewPlaceholder = document.getElementById("previewPlaceholder");
+        const loadingSpinner = document.getElementById("loadingSpinner");
+        const resetBtn = document.getElementById("resetBtn");
+
+        dropzone.addEventListener("dragover", (event) => {
+            event.preventDefault();
+            dropzone.classList.add("drag-active");
+        });
+
+        dropzone.addEventListener("dragleave", () => {
+            dropzone.classList.remove("drag-active");
+        });
+
+        dropzone.addEventListener("drop", (event) => {
+            event.preventDefault();
+            dropzone.classList.remove("drag-active");
+            const files = event.dataTransfer.files;
+            fileInput.files = files;
+            if (files.length > 0) {
+                showPreview(files[0]);
+            }
+        });
+
+        fileInput.addEventListener("change", (event) => {
+            const file = event.target.files[0];
+            if (file) {
+                showPreview(file);
+            }
+        });
+
+        document.querySelectorAll(".sample-chip").forEach((chip) => {
+            chip.addEventListener("click", () => {
+                document.querySelectorAll(".sample-chip").forEach((item) => item.classList.remove("active"));
+                chip.classList.add("active");
+            });
+        });
+
+        resetBtn.addEventListener("click", () => {
+            uploadForm.reset();
+            previewImage.hidden = true;
+            previewImage.removeAttribute("src");
+            previewPlaceholder.hidden = false;
+            previewPlaceholder.textContent = "No image selected yet";
+            setIdleState();
+        });
+
+        uploadForm.addEventListener("submit", async (event) => {
+            event.preventDefault();
+
+            if (!fileInput.files.length) {
+                alert("Please select an image first.");
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append("file", fileInput.files[0]);
+            loadingSpinner.hidden = false;
+
+            try {
+                const response = await fetch("/predict", {
+                    method: "POST",
+                    body: formData
+                });
+
+                const data = await response.json();
+                if (!response.ok || !data.success) {
+                    throw new Error(data.error || "Prediction failed");
+                }
+
+                renderResults(data);
+            } catch (error) {
+                alert(error.message);
+            } finally {
+                loadingSpinner.hidden = true;
+            }
+        });
+
+        function showPreview(file) {
+            const objectUrl = URL.createObjectURL(file);
+            previewImage.src = objectUrl;
+            previewImage.hidden = false;
+            previewPlaceholder.hidden = true;
+        }
+
+        function setIdleState() {
+            document.getElementById("resultIcon").textContent = "♻";
+            document.getElementById("resultClass").textContent = "Waiting";
+            document.getElementById("resultConfidence").textContent = "Confidence: --";
+            document.getElementById("resultBin").textContent = "Bin: --";
+            document.getElementById("resultTip").textContent = "Predictions from Smart, ResNet50, and VGG16 will appear here.";
+            document.getElementById("resultHint").textContent = "Upload an image to view the predicted class, confidence, and ranked probabilities.";
+            document.getElementById("probabilityList").innerHTML = '<div class="empty-probabilities">No prediction yet.</div>';
+            document.getElementById("smartSummary").textContent = "--";
+            document.getElementById("resnetSummary").textContent = "--";
+            document.getElementById("vggSummary").textContent = "--";
+            document.getElementById("consensusBanner").className = "consensus-banner";
+            document.getElementById("consensusBanner").textContent = "Ready for prediction";
+        }
+
+        function renderResults(data) {
+            const finalPrediction = data.final_prediction;
+            const meta = classMeta[finalPrediction.class_key] || { icon: "♻", tip: "Sort this item into the recommended bin." };
+
+            document.getElementById("resultIcon").textContent = finalPrediction.icon || meta.icon;
+            document.getElementById("resultClass").textContent = finalPrediction.label.toUpperCase();
+            document.getElementById("resultConfidence").textContent = `Confidence: ${finalPrediction.confidence}`;
+            document.getElementById("resultBin").textContent = `Bin: ${finalPrediction.bin_name}`;
+            document.getElementById("resultTip").textContent = meta.tip;
+            document.getElementById("resultHint").textContent = `Prediction completed for ${fileInput.files[0].name}.`;
+
+            document.getElementById("smartSummary").textContent = summarizeModel(data.smart);
+            document.getElementById("resnetSummary").textContent = summarizeModel(data.resnet);
+            document.getElementById("vggSummary").textContent = summarizeModel(data.vgg);
+
+            renderProbabilities(finalPrediction.probabilities || []);
+            updateConsensus(data);
+        }
+
+        function summarizeModel(prediction) {
+            return prediction ? `${prediction.label} ${prediction.confidence}` : "Not loaded";
+        }
+
+        function renderProbabilities(items) {
+            const probabilityList = document.getElementById("probabilityList");
+            if (!items.length) {
+                probabilityList.innerHTML = '<div class="empty-probabilities">No probability data available.</div>';
+                return;
+            }
+
+            probabilityList.innerHTML = items.map((item) => {
+                const width = Math.max(item.confidence_value, 5);
+                return `
+                    <div class="probability-row">
+                        <div class="probability-head">
+                            <span class="probability-name">${item.icon || "♻"} ${item.class_key}</span>
+                            <span class="probability-value">${item.confidence}</span>
+                        </div>
+                        <div class="probability-track">
+                            <div class="probability-fill" style="width: ${width}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function updateConsensus(data) {
+            const banner = document.getElementById("consensusBanner");
+            if (data.agreement) {
+                banner.className = "consensus-banner agree";
+                banner.textContent = `Agreement: ResNet50 and VGG16 both predicted ${data.resnet.label}.`;
+                return;
+            }
+
+            banner.className = "consensus-banner disagree";
+            banner.textContent = `Comparison: Smart chose ${data.smart ? data.smart.label : "N/A"}, ResNet50 chose ${data.resnet ? data.resnet.label : "N/A"}, and VGG16 chose ${data.vgg ? data.vgg.label : "N/A"}.`;
+        }
+
+        setIdleState();
+    </script>
+</body>
+</html>
